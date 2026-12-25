@@ -52,6 +52,11 @@ footer{font-size:13px;color:#587167;margin:20px 8px}
 <option value="1.725">Высокая · 6–7 тренировок в неделю</option>
 <option value="1.9">Очень высокая · тяжёлый физический труд</option>
 </select></label>
+<label>Цель<select name="goal">
+<option value="-0.1">Снизить вес</option>
+<option value="0" selected>Поддерживать вес</option>
+<option value="0.1">Набрать вес</option>
+</select></label>
 <p>Для взрослых от 18 лет. Замените данные примера своими — результат обновится сразу.</p>
 </div>
 <div id="portion" hidden>
@@ -78,6 +83,8 @@ footer{font-size:13px;color:#587167;margin:20px 8px}
 <strong id="caption"></strong>
 <output></output>
 <span id="unit"></span>
+<p id="goal-result" hidden></p>
+<p id="bmi-result" hidden></p>
 <p id="detail"></p>
 </aside>
 </form>
@@ -89,6 +96,9 @@ const buttons = document.querySelectorAll('nav button')
 const panels = [document.querySelector('#daily'), document.querySelector('#portion')]
 const value = key => Number(form.elements.namedItem(key).value)
 const format = n => Math.round(n).toLocaleString('ru-RU')
+const bmiFormat = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const goalResult = document.querySelector('#goal-result')
+const bmiResult = document.querySelector('#bmi-result')
 let mode = 0
 
 function calculate() {
@@ -96,6 +106,8 @@ function calculate() {
   document.querySelector('#unit').textContent = mode ? 'ккал' : 'ккал в день'
   const output = document.querySelector('output')
   const detail = document.querySelector('#detail')
+  goalResult.hidden = true
+  bmiResult.hidden = true
   const invalid = panels[mode].querySelector(':invalid')
   if (invalid) {
     output.value = '—'
@@ -107,9 +119,21 @@ function calculate() {
     detail.textContent = value('energy') + ' ккал × ' + value('grams') + ' г / 100 г'
   } else {
     const resting = 10 * value('weight') + 6.25 * value('height') - 5 * value('age') + value('sex')
-    output.value = resting > 0 ? format(resting * value('activity')) : '—'
+    const maintenance = resting * value('activity')
+    const bmi = value('weight') / (value('height') / 100) ** 2
+    const category = bmi < 18.5 ? 'Недостаточный вес' : bmi < 25 ? 'Норма' : bmi < 30 ? 'Избыточный вес' : 'Ожирение'
+    bmiResult.textContent = 'ИМТ ' + bmiFormat.format(bmi) + ' · ' + category
+    bmiResult.hidden = false
+
+    output.value = resting > 0 ? format(maintenance) : '—'
+    if (resting > 0) {
+      const goal = form.elements.namedItem('goal')
+      goalResult.textContent = 'Ориентир по цели «' + goal.selectedOptions[0].textContent + '» — ' +
+        format(maintenance * (1 + value('goal'))) + ' ккал в день.'
+      goalResult.hidden = false
+    }
     detail.textContent = resting > 0
-      ? 'В покое — около ' + format(resting) + ' ккал в день. Оценка по формуле Миффлина — Сан Жеора с коэффициентом активности ' + value('activity').toLocaleString('ru-RU') + '.'
+      ? 'В покое — около ' + format(resting) + ' ккал в день. Оценка по формуле Миффлина — Сан Жеора с коэффициентом активности ' + value('activity').toLocaleString('ru-RU') + '. Для снижения веса ориентир на 10% ниже нормы поддержания, для набора — на 10% выше. При поддержании значения совпадают. Это приблизительная оценка: фактический расход энергии зависит от индивидуальных особенностей и повседневной активности.'
       : 'Проверьте сочетание роста, веса и возраста.'
   }
 }
