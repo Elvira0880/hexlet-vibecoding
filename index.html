@@ -25,6 +25,12 @@ aside{background:#123f35;border-radius:23px;color:white;display:flex;flex-direct
 output{font-size:clamp(46px,6vw,72px);letter-spacing:-.05em;color:#dcfa88;font-weight:700;line-height:1.25}
 p{font-size:14px;color:#587167}
 aside p{color:#d2e3db;border-top:1px solid #ffffff38;padding-top:18px;margin:22px 0 0}
+.recommendations{border-top:1px solid #ffffff38;margin-top:22px;padding-top:16px}
+.recommendations h2{font-size:16px;margin:0 0 12px}
+.recommendations dl{display:grid;gap:10px;margin:0}
+.recommendations dt{font-size:14px;color:#d2e3db}
+.recommendations dd{margin:0;color:#dcfa88;font-weight:700}
+.recommendations p{border:0;margin:10px 0 0;padding:0;font-size:13px}
 button[type=reset]{width:auto;text-decoration:underline;text-underline-offset:4px}
 footer{font-size:13px;color:#587167;margin:20px 8px}
 @media(max-width:740px){form{grid-template-columns:100%}main{margin:20px auto}.art{display:none}aside{padding:24px}label{font-size:13px}input{padding:10px 6px}}
@@ -85,6 +91,14 @@ footer{font-size:13px;color:#587167;margin:20px 8px}
 <span id="unit"></span>
 <p id="goal-result" hidden></p>
 <p id="bmi-result" hidden></p>
+<div id="recommendations" class="recommendations" hidden>
+<h2>Ориентиры для взрослых</h2>
+<dl>
+<div><dt>Диапазон здорового веса</dt><dd id="healthy-weight"></dd></div>
+<div><dt>Примерная дневная норма воды</dt><dd id="daily-water"></dd></div>
+</dl>
+<p>Вес рассчитан по ИМТ 18,5–24,9. Объём воды оценён из расчёта 30 мл на кг текущего веса. Потребность в воде зависит от активности, температуры и состояния здоровья.</p>
+</div>
 <p id="detail"></p>
 </aside>
 </form>
@@ -99,6 +113,13 @@ const format = n => Math.round(n).toLocaleString('ru-RU')
 const bmiFormat = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const goalResult = document.querySelector('#goal-result')
 const bmiResult = document.querySelector('#bmi-result')
+const recommendations = document.querySelector('#recommendations')
+const healthyWeight = document.querySelector('#healthy-weight')
+const dailyWater = document.querySelector('#daily-water')
+const volumeFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
+const healthyBmiMin = 18.5
+const healthyBmiMax = 24.9
+const waterLitresPerKg = 0.03
 let mode = 0
 
 function calculate() {
@@ -108,6 +129,7 @@ function calculate() {
   const detail = document.querySelector('#detail')
   goalResult.hidden = true
   bmiResult.hidden = true
+  recommendations.hidden = true
   const invalid = panels[mode].querySelector(':invalid')
   if (invalid) {
     output.value = '—'
@@ -120,10 +142,16 @@ function calculate() {
   } else {
     const resting = 10 * value('weight') + 6.25 * value('height') - 5 * value('age') + value('sex')
     const maintenance = resting * value('activity')
-    const bmi = value('weight') / (value('height') / 100) ** 2
-    const category = bmi < 18.5 ? 'Недостаточный вес' : bmi < 25 ? 'Норма' : bmi < 30 ? 'Избыточный вес' : 'Ожирение'
+    const heightSquared = (value('height') / 100) ** 2
+    const weight = value('weight')
+    const bmi = weight / heightSquared
+    const category = bmi < healthyBmiMin ? 'Недостаточный вес' : bmi < 25 ? 'Норма' : bmi < 30 ? 'Избыточный вес' : 'Ожирение'
     bmiResult.textContent = 'ИМТ ' + bmiFormat.format(bmi) + ' · ' + category
     bmiResult.hidden = false
+    healthyWeight.textContent = bmiFormat.format(healthyBmiMin * heightSquared) + '–' +
+      bmiFormat.format(healthyBmiMax * heightSquared) + ' кг'
+    dailyWater.textContent = volumeFormat.format(weight * waterLitresPerKg) + ' л в день'
+    recommendations.hidden = false
 
     output.value = resting > 0 ? format(maintenance) : '—'
     if (resting > 0) {
