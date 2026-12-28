@@ -14,9 +14,22 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Бархатные зелёные листья алоказии Фрайдек со светлыми прожилками">
+<script>
+try {
+  if (localStorage.getItem('listva.theme') === 'dark') {
+    document.documentElement.dataset.theme = 'dark';
+  }
+} catch {}
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body id="top">
+<button type="button" class="theme" aria-label="Тёмная тема" aria-pressed="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+    <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+  </svg>
+</button>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="leaf" viewBox="0 0 44 48"><path d="M22 45C22 31 21 16 39 4C42 21 38 33 23 37M22 42C20 29 3 35 4 13C18 16 23 26 22 42M22 31Q10 10 24 2Q29 9 26 16M22 34L35 12M21 36L9 21" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/></symbol>
 <symbol id="tg" viewBox="0 0 24 24"><path fill="currentColor" d="M2 11 21 3Q23 2.4 22.5 5L19 20Q18.7 22 16.6 20.6L10 16Q9 15.3 10.3 14L18 7 8 13.4Q7 14 5.8 13.6L2 12.4Q.6 11.8 2 11"/></symbol>
@@ -72,6 +85,22 @@
 </main>
 <footer><a class="brand" href="#top"><svg><use href="#leaf"/></svg>Листва</a><a href="https://t.me/Elvira_Rahimova">@Elvira_Rahimova ↗</a></footer>
 <script>
+const themeButton = document.querySelector('.theme');
+const root = document.documentElement;
+function updateThemeButton() {
+  const dark = root.dataset.theme === 'dark';
+  themeButton.setAttribute('aria-pressed', String(dark));
+  themeButton.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+}
+updateThemeButton();
+themeButton.addEventListener('click', () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  updateThemeButton();
+  try {
+    localStorage.setItem('listva.theme', root.dataset.theme);
+  } catch {}
+});
+
 const menu=document.querySelector('.menu'),nav=document.querySelector('nav');
 function toggle(open){menu.setAttribute('aria-expanded',open);nav.classList.toggle('open',open);menu.textContent=open?'×':'☰'}
 menu.onclick=()=>toggle(!nav.classList.contains('open'));
